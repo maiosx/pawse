@@ -213,6 +213,7 @@ fn render_header(state: HeaderState, parts: &HeaderParts, cx: &mut Context<MainV
                     scale,
                     cx,
                 ))
+                .child(tempo_button(state.lyric_engine_busy, colors, scale, cx))
             })
         });
     let left_group = div()
@@ -485,5 +486,39 @@ fn lyric_engine_button(
                 .path("icons/sparkles.svg")
                 .size(px(20. * scale))
                 .text_color(fg),
+        )
+}
+
+fn tempo_button(
+    busy: bool,
+    colors: TabColors,
+    scale: f32,
+    cx: &mut Context<MainView>,
+) -> impl IntoElement {
+    let fg = if busy {
+        colors.primary
+    } else {
+        colors.foreground
+    };
+    let active_bg = colors.active_bg;
+    let hover_bg = colors.hover_bg;
+
+    div()
+        .id("tempo_mix")
+        .size(px(36. * scale))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded_full()
+        .when(busy, move |d| d.bg(active_bg))
+        .hover(move |s| s.bg(hover_bg))
+        .tooltip(|window, cx| Tooltip::new("100 BPM or higher").build(window, cx))
+        .on_click(cx.listener(|this, _, _, cx| this.start_bpm_engine(cx)))
+        .child(
+            div()
+                .text_xs()
+                .font_weight(gpui::FontWeight::BOLD)
+                .text_color(fg)
+                .child("100"),
         )
 }

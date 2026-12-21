@@ -779,6 +779,14 @@ impl MainView {
     }
 
     fn start_lyric_engine(&mut self, cx: &mut Context<Self>) {
+        self.start_tempo_mix(true, cx);
+    }
+
+    fn start_bpm_engine(&mut self, cx: &mut Context<Self>) {
+        self.start_tempo_mix(false, cx);
+    }
+
+    fn start_tempo_mix(&mut self, require_upbeat_lyrics: bool, cx: &mut Context<Self>) {
         if self.lyric_engine_busy {
             return;
         }
@@ -790,10 +798,13 @@ impl MainView {
             .global::<crate::services::Services>()
             .remote_media
             .clone();
-        let task =
-            cx.background_spawn(
-                async move { crate::lyric_engine::upbeat_mix(&library, &remote_media) },
-            );
+        let task = cx.background_spawn(async move {
+            if require_upbeat_lyrics {
+                crate::lyric_engine::upbeat_mix(&library, &remote_media)
+            } else {
+                crate::lyric_engine::bpm_mix(&library, &remote_media)
+            }
+        });
         cx.spawn(async move |this, cx| {
             let tracks = task.await;
             if let Some(first) = tracks.first().cloned() {
@@ -814,7 +825,12 @@ impl MainView {
                         let _ = window.update(cx, |_, window, cx| {
                             window.push_notification(
                                 gpui_component::notification::Notification::success(format!(
-                                    "Lyric Engine created an upbeat mix with {count} tracks."
+                                    "{} created a mix with {count} tracks.",
+                                    if require_upbeat_lyrics {
+                                        "Lyric Engine"
+                                    } else {
+                                        "100 BPM"
+                                    }
                                 )),
                                 cx,
                             );
@@ -827,7 +843,11 @@ impl MainView {
                         let _ = window.update(cx, |_, window, cx| {
                             window.push_notification(
                                 gpui_component::notification::Notification::info(
-                                    "No tracks matched upbeat lyrics and a tempo of at least 100 BPM.",
+                                    if require_upbeat_lyrics {
+                                        "No tracks matched upbeat lyrics and a tempo of at least 100 BPM."
+                                    } else {
+                                        "No tracks with a tempo of at least 100 BPM were found."
+                                    },
                                 ),
                                 cx,
                             );

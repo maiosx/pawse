@@ -12,16 +12,30 @@ const ANALYSIS_SECONDS: usize = 24;
 const ENERGY_WINDOW_MS: usize = 10;
 
 pub fn upbeat_mix(library: &LibraryService, remote_media: &RemoteMedia) -> Vec<Track> {
+    tempo_mix(library, remote_media, true)
+}
+
+pub fn bpm_mix(library: &LibraryService, remote_media: &RemoteMedia) -> Vec<Track> {
+    tempo_mix(library, remote_media, false)
+}
+
+fn tempo_mix(
+    library: &LibraryService,
+    remote_media: &RemoteMedia,
+    require_upbeat_lyrics: bool,
+) -> Vec<Track> {
     library
         .all_tracks()
         .into_iter()
         .filter(|track| track.available && !track.is_cue)
         .filter(|track| {
-            let Some(lyrics) = library.lyrics_text(track.id) else {
-                return false;
-            };
-            if !is_upbeat_lyrics(&lyrics) {
-                return false;
+            if require_upbeat_lyrics {
+                let Some(lyrics) = library.lyrics_text(track.id) else {
+                    return false;
+                };
+                if !is_upbeat_lyrics(&lyrics) {
+                    return false;
+                }
             }
             let path = track
                 .own_file()
